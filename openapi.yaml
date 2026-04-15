@@ -1,0 +1,697 @@
+openapi: 3.0.0
+info:
+  title: Executive Visualization API
+  version: 1.0.0
+  description: |
+    OpenAPI specification for the Executive Visualization API.
+
+    The API returns football visualisations for players, teams, and global rankings.
+    Most successful responses return a base64-encoded PNG image in the response body.
+
+    ## Authentication
+    All endpoints require an API key in the `x-api-key` header.
+
+    ## Client themes
+    The base URL contains a `client_id` path variable. Currently supported values:
+    - `aik` — AIK theme
+    - `afc` — AnalyticsFC theme
+
+servers:
+  - url: https://nc60ajvnqj.execute-api.eu-west-2.amazonaws.com/prod/v1/{client_id}
+    description: Production server
+    variables:
+      client_id:
+        default: afc
+        enum:
+          - aik
+          - afc
+        description: Visual theme / client identifier
+
+security:
+  - ApiKeyAuth: []
+
+tags:
+  - name: Players
+    description: Player visualisation endpoints
+  - name: Teams
+    description: Team visualisation endpoints
+  - name: Global Rankings
+    description: Club ranking and trend visualisations
+
+components:
+  securitySchemes:
+    ApiKeyAuth:
+      type: apiKey
+      in: header
+      name: x-api-key
+      description: API key required for all requests
+
+  parameters:
+    player_id:
+      in: query
+      name: player_id
+      required: true
+      schema:
+        type: integer
+      description: Wyscout player ID
+
+    team_id:
+      in: query
+      name: team_id
+      required: true
+      schema:
+        type: integer
+      description: Wyscout team ID
+
+    season_id:
+      in: query
+      name: season_id
+      required: true
+      schema:
+        type: integer
+      description: Wyscout season ID
+
+    profile_id:
+      in: query
+      name: profile_id
+      required: true
+      schema:
+        type: string
+      description: |
+        Metric profile code.
+        Examples: `cf`, `gk`, `amf`, `w`, `cf_phys`, `gk_phys`, `amf2`, `w2`, `cf2`
+
+    time_period:
+      in: query
+      name: time_period
+      required: false
+      schema:
+        type: string
+        default: Last 12 months
+      description: Time period for the underlying data
+
+    comparison:
+      in: query
+      name: comparison
+      required: false
+      schema:
+        type: string
+        enum: [global, league, tier]
+        default: global
+      description: Comparison group for radar/playerstats output
+
+    years:
+      in: query
+      name: years
+      required: false
+      schema:
+        type: integer
+      description: Number of years to show
+
+    competition_id:
+      in: query
+      name: competition_id
+      required: false
+      schema:
+        type: string
+      description: Competition identifier used for comparison or OA rankings
+
+    start_date:
+      in: query
+      name: start_date
+      required: true
+      schema:
+        type: string
+        format: date
+      description: Start date in YYYY-MM-DD format
+
+    end_date:
+      in: query
+      name: end_date
+      required: true
+      schema:
+        type: string
+        format: date
+      description: End date in YYYY-MM-DD format
+
+    n_roll:
+      in: query
+      name: n_roll
+      required: false
+      schema:
+        type: integer
+        default: 10
+      description: Rolling window size
+
+    show_dates:
+      in: query
+      name: show_dates
+      required: false
+      schema:
+        type: boolean
+      description: Include match dates in the chart when set to true
+
+    years_to_add:
+      in: query
+      name: years_to_add
+      required: false
+      schema:
+        type: integer
+      description: Shift the squad reference date forward by this many years
+
+    metric:
+      in: query
+      name: metric
+      required: false
+      schema:
+        type: string
+        enum: [pts, position, ppg, gd, xgd]
+        default: position
+      description: Performance metric used in budget vs performance view
+
+    m1:
+      in: query
+      name: m1
+      required: true
+      schema:
+        type: string
+      description: First metric ID, for example B5, B8, or B102
+
+    m2:
+      in: query
+      name: m2
+      required: true
+      schema:
+        type: string
+      description: Second metric ID
+
+    position_id:
+      in: query
+      name: position_id
+      required: true
+      schema:
+        type: string
+      description: Position code, for example cf, gk, amf, or w
+
+    max_age:
+      in: query
+      name: max_age
+      required: false
+      schema:
+        type: integer
+      description: Maximum age for comparison players
+
+    ncomparisons:
+      in: query
+      name: ncomparisons
+      required: false
+      schema:
+        type: integer
+        default: 0
+      description: Number of comparison players to include
+
+    comparison_type:
+      in: query
+      name: comparison_type
+      required: false
+      schema:
+        type: string
+        enum: [similar, best]
+        default: similar
+      description: Comparison mode for peer-based visuals
+
+    raw_gda:
+      in: query
+      name: raw_gda
+      required: false
+      schema:
+        type: boolean
+        default: false
+      description: Use raw GDA values when set to true
+
+    positionGDA:
+      in: query
+      name: positionGDA
+      required: false
+      schema:
+        type: boolean
+      description: If true, uses TransferLab positionGda instead of default B4 GDA
+
+    season_ids:
+      in: query
+      name: season_ids
+      required: true
+      schema:
+        type: string
+      description: Comma-separated list of Wyscout season IDs
+
+    metric_ids:
+      in: query
+      name: metric_ids
+      required: true
+      schema:
+        type: string
+      description: |
+        Comma-separated list of metric column names for the team stats heatmap.
+        Unrecognised metrics are ignored and listed in the footer of the image.
+
+    display_type:
+      in: query
+      name: display_type
+      required: false
+      schema:
+        type: string
+        enum: [percentile, value]
+        default: percentile
+      description: Show percentile only or raw value with percentile rank
+
+    competition_ids:
+      in: query
+      name: competition_ids
+      required: true
+      schema:
+        type: string
+      description: Comma-separated Wyscout competition IDs
+
+    ranking_type:
+      in: query
+      name: ranking_type
+      required: true
+      schema:
+        type: string
+        enum: [elo, rating]
+      description: Ranking source type
+
+    club_elo_ids:
+      in: query
+      name: club_elo_ids
+      required: false
+      schema:
+        type: string
+      description: Comma-separated club Elo IDs
+
+    date:
+      in: query
+      name: date
+      required: false
+      schema:
+        type: string
+        format: date
+      description: Ranking date in YYYY-MM-DD format
+
+    rank_type:
+      in: query
+      name: rank_type
+      required: false
+      schema:
+        type: string
+        enum: [rank, elo, rating]
+        default: rank
+      description: Whether to show ranking position or raw score value
+
+    top_n:
+      in: query
+      name: top_n
+      required: false
+      schema:
+        type: integer
+      description: Limit OA trend output to the top N teams
+
+  schemas:
+    ImageResponse:
+      type: string
+      format: byte
+      description: Base64-encoded PNG image
+      example: iVBORw0KGgoAAAANSUhEUgAA...
+
+    MessageResponse:
+      type: object
+      properties:
+        message:
+          type: string
+          example: No international history found for this player.
+        error:
+          type: string
+          example: Unable to create image
+
+  responses:
+    ImageOk:
+      description: Base64-encoded PNG image returned successfully
+      content:
+        text/plain:
+          schema:
+            $ref: '#/components/schemas/ImageResponse'
+
+    ErrorResponse:
+      description: Request failed or image could not be created
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/MessageResponse'
+
+paths:
+  /radar:
+    get:
+      tags: [Players]
+      summary: Player radar chart
+      description: Returns a radar chart visualisation for a player profile.
+      operationId: getPlayerRadar
+      parameters:
+        - $ref: '#/components/parameters/player_id'
+        - $ref: '#/components/parameters/profile_id'
+        - $ref: '#/components/parameters/time_period'
+        - $ref: '#/components/parameters/comparison'
+      responses:
+        '200':
+          $ref: '#/components/responses/ImageOk'
+        '400':
+          $ref: '#/components/responses/ErrorResponse'
+
+  /playerstats:
+    get:
+      tags: [Players]
+      summary: Player stats table
+      description: Returns a table visual with the same data as the radar.
+      operationId: getPlayerStats
+      parameters:
+        - $ref: '#/components/parameters/player_id'
+        - $ref: '#/components/parameters/profile_id'
+        - $ref: '#/components/parameters/time_period'
+        - $ref: '#/components/parameters/comparison'
+      responses:
+        '200':
+          $ref: '#/components/responses/ImageOk'
+        '400':
+          $ref: '#/components/responses/ErrorResponse'
+
+  /agecurve:
+    get:
+      tags: [Players]
+      summary: Player age curve
+      description: Returns an age curve visualisation for the selected player and profile.
+      operationId: getPlayerAgeCurve
+      parameters:
+        - $ref: '#/components/parameters/player_id'
+        - $ref: '#/components/parameters/profile_id'
+        - $ref: '#/components/parameters/years'
+        - name: competition_id
+          in: query
+          required: false
+          schema:
+            type: integer
+          description: Wyscout competition ID used for comparison
+      responses:
+        '200':
+          $ref: '#/components/responses/ImageOk'
+        '400':
+          $ref: '#/components/responses/ErrorResponse'
+
+  /availability:
+    get:
+      tags: [Players]
+      summary: Player availability chart
+      description: Returns player availability over time.
+      operationId: getPlayerAvailability
+      parameters:
+        - $ref: '#/components/parameters/player_id'
+      responses:
+        '200':
+          $ref: '#/components/responses/ImageOk'
+        '400':
+          $ref: '#/components/responses/ErrorResponse'
+
+  /metriccomparison:
+    get:
+      tags: [Players]
+      summary: Metric comparison scatter plot
+      description: Returns a scatter plot comparing two metrics for a player against peers.
+      operationId: getMetricComparison
+      parameters:
+        - $ref: '#/components/parameters/player_id'
+        - $ref: '#/components/parameters/season_id'
+        - $ref: '#/components/parameters/m1'
+        - $ref: '#/components/parameters/m2'
+        - $ref: '#/components/parameters/position_id'
+        - $ref: '#/components/parameters/time_period'
+        - $ref: '#/components/parameters/max_age'
+        - $ref: '#/components/parameters/ncomparisons'
+        - $ref: '#/components/parameters/comparison_type'
+        - $ref: '#/components/parameters/raw_gda'
+      responses:
+        '200':
+          $ref: '#/components/responses/ImageOk'
+        '400':
+          $ref: '#/components/responses/ErrorResponse'
+
+  /playerbio:
+    get:
+      tags: [Players]
+      summary: Player biography visual
+      description: Returns biographical information for a player as a graphic.
+      operationId: getPlayerBio
+      parameters:
+        - $ref: '#/components/parameters/player_id'
+      responses:
+        '200':
+          $ref: '#/components/responses/ImageOk'
+        '400':
+          $ref: '#/components/responses/ErrorResponse'
+
+  /playerhistory:
+    get:
+      tags: [Players]
+      summary: Player career history
+      description: Returns a player career history visualisation.
+      operationId: getPlayerHistory
+      parameters:
+        - $ref: '#/components/parameters/player_id'
+      responses:
+        '200':
+          $ref: '#/components/responses/ImageOk'
+        '400':
+          $ref: '#/components/responses/ErrorResponse'
+
+  /playerinjury:
+    get:
+      tags: [Players]
+      summary: Player injury history
+      description: Returns a player injury history visualisation.
+      operationId: getPlayerInjuryHistory
+      parameters:
+        - $ref: '#/components/parameters/player_id'
+      responses:
+        '200':
+          $ref: '#/components/responses/ImageOk'
+        '400':
+          $ref: '#/components/responses/ErrorResponse'
+
+  /playerinternationals:
+    get:
+      tags: [Players]
+      summary: Player international history
+      description: |
+        Returns international history information for a player.
+        Depending on the data available, the endpoint may return a base64 image
+        or a JSON message saying the player has no international history.
+      operationId: getPlayerInternationals
+      parameters:
+        - $ref: '#/components/parameters/player_id'
+      responses:
+        '200':
+          description: International history returned as image or message
+          content:
+            text/plain:
+              schema:
+                $ref: '#/components/schemas/ImageResponse'
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '400':
+          $ref: '#/components/responses/ErrorResponse'
+
+  /profilevalue:
+    get:
+      tags: [Players]
+      summary: Profile value comparison
+      description: Returns profile score vs market value comparison.
+      operationId: getProfileValue
+      parameters:
+        - $ref: '#/components/parameters/player_id'
+        - $ref: '#/components/parameters/season_id'
+        - $ref: '#/components/parameters/profile_id'
+        - $ref: '#/components/parameters/time_period'
+        - $ref: '#/components/parameters/ncomparisons'
+        - $ref: '#/components/parameters/comparison_type'
+        - $ref: '#/components/parameters/max_age'
+      responses:
+        '200':
+          $ref: '#/components/responses/ImageOk'
+        '400':
+          $ref: '#/components/responses/ErrorResponse'
+
+  /squaddepth:
+    get:
+      tags: [Teams]
+      summary: Squad depth visualisation
+      description: Returns a squad depth view for the selected team.
+      operationId: getSquadDepth
+      parameters:
+        - $ref: '#/components/parameters/team_id'
+        - $ref: '#/components/parameters/years_to_add'
+      responses:
+        '200':
+          $ref: '#/components/responses/ImageOk'
+        '400':
+          $ref: '#/components/responses/ErrorResponse'
+
+  /squadutilisation:
+    get:
+      tags: [Teams]
+      summary: Squad utilisation chart
+      description: Returns squad age vs minutes played for a season.
+      operationId: getSquadUtilisation
+      parameters:
+        - $ref: '#/components/parameters/team_id'
+        - $ref: '#/components/parameters/season_id'
+      responses:
+        '200':
+          $ref: '#/components/responses/ImageOk'
+        '400':
+          $ref: '#/components/responses/ErrorResponse'
+
+  /gdavssalary:
+    get:
+      tags: [Teams]
+      summary: GDA vs salary visualisation
+      description: Returns player Goal Difference Added against gross salary.
+      operationId: getGdaVsSalary
+      parameters:
+        - $ref: '#/components/parameters/team_id'
+        - $ref: '#/components/parameters/season_id'
+        - $ref: '#/components/parameters/positionGDA'
+      responses:
+        '200':
+          $ref: '#/components/responses/ImageOk'
+        '400':
+          $ref: '#/components/responses/ErrorResponse'
+
+  /rollingxg:
+    get:
+      tags: [Teams]
+      summary: Rolling xG trend
+      description: Returns a rolling xG chart across the selected date range.
+      operationId: getRollingXg
+      parameters:
+        - $ref: '#/components/parameters/team_id'
+        - $ref: '#/components/parameters/start_date'
+        - $ref: '#/components/parameters/end_date'
+        - $ref: '#/components/parameters/competition_ids'
+        - $ref: '#/components/parameters/n_roll'
+        - $ref: '#/components/parameters/show_dates'
+      responses:
+        '200':
+          $ref: '#/components/responses/ImageOk'
+        '400':
+          $ref: '#/components/responses/ErrorResponse'
+
+  /budgetperformance:
+    get:
+      tags: [Teams]
+      summary: Budget vs performance scatter plot
+      description: Returns a budget vs performance visual for a season.
+      operationId: getBudgetPerformance
+      parameters:
+        - $ref: '#/components/parameters/season_id'
+        - $ref: '#/components/parameters/metric'
+        - name: team_id
+          in: query
+          required: false
+          schema:
+            type: integer
+          description: Team ID to highlight in the plot
+      responses:
+        '200':
+          $ref: '#/components/responses/ImageOk'
+        '400':
+          $ref: '#/components/responses/ErrorResponse'
+
+  /costefficiency:
+    get:
+      tags: [Teams]
+      summary: Squad cost efficiency analysis
+      description: Returns a squad cost efficiency visual for a team and season.
+      operationId: getCostEfficiency
+      parameters:
+        - $ref: '#/components/parameters/team_id'
+        - $ref: '#/components/parameters/season_id'
+      responses:
+        '200':
+          $ref: '#/components/responses/ImageOk'
+        '400':
+          $ref: '#/components/responses/ErrorResponse'
+
+  /teamstats:
+    get:
+      tags: [Teams]
+      summary: Team metrics heatmap table
+      description: |
+        Returns a heatmap table for selected team statistics over one or more seasons.
+
+        Supported metric groups include scoring, shots, passing, duels, carries,
+        defending, goalkeeping, and opposition metrics.
+      operationId: getTeamStats
+      parameters:
+        - $ref: '#/components/parameters/team_id'
+        - $ref: '#/components/parameters/season_ids'
+        - $ref: '#/components/parameters/metric_ids'
+        - $ref: '#/components/parameters/display_type'
+      responses:
+        '200':
+          $ref: '#/components/responses/ImageOk'
+        '400':
+          $ref: '#/components/responses/ErrorResponse'
+
+  /globalrankingtable:
+    get:
+      tags: [Global Rankings]
+      summary: Global ranking table
+      description: |
+        Returns a global ranking table using either Elo or OA rating data.
+
+        When `ranking_type=elo`, pass `club_elo_ids`.
+        When `ranking_type=rating`, pass `competition_id`.
+      operationId: getGlobalRankingTable
+      parameters:
+        - $ref: '#/components/parameters/ranking_type'
+        - $ref: '#/components/parameters/club_elo_ids'
+        - $ref: '#/components/parameters/competition_id'
+        - $ref: '#/components/parameters/date'
+      responses:
+        '200':
+          $ref: '#/components/responses/ImageOk'
+        '400':
+          $ref: '#/components/responses/ErrorResponse'
+
+  /globalrankingtrend:
+    get:
+      tags: [Global Rankings]
+      summary: Global ranking trend over time
+      description: |
+        Returns a ranking trend chart over time.
+
+        For Elo trends, use `club_elo_ids`.
+        For OA rating trends, use `competition_id` and optionally `top_n`.
+      operationId: getGlobalRankingTrend
+      parameters:
+        - $ref: '#/components/parameters/ranking_type'
+        - $ref: '#/components/parameters/start_date'
+        - $ref: '#/components/parameters/end_date'
+        - $ref: '#/components/parameters/club_elo_ids'
+        - $ref: '#/components/parameters/competition_id'
+        - $ref: '#/components/parameters/rank_type'
+        - $ref: '#/components/parameters/top_n'
+      responses:
+        '200':
+          $ref: '#/components/responses/ImageOk'
+        '400':
+          $ref: '#/components/responses/ErrorResponse'
